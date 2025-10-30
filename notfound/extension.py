@@ -249,8 +249,8 @@ class OrphanMetadataCollector(EnvironmentCollector):
         return None
 
     def process_doc(self, app, doctree):
-        metadata = app.env.metadata[app.config.notfound_pagename]
-        metadata.update({'orphan': True, 'nosearch': True})
+        """TODO: Implement this function"""
+        pass
 
     def merge_other(self, app, env, docnames, other):
         """Merge in specified data regarding docnames from a different `BuildEnvironment`
@@ -266,14 +266,44 @@ def validate_configs(app, *args, **kwargs):
 
     Shows a warning if one of the configs is not valid.
     """
-    default, rebuild, types = app.config.values.get('notfound_urls_prefix')
-    if app.config.notfound_urls_prefix != default:
-        if app.config.notfound_urls_prefix and not all([
-                app.config.notfound_urls_prefix.startswith('/'),
-                app.config.notfound_urls_prefix.endswith('/'),
-        ]):
-            message = 'notfound_urls_prefix should start and end with "/" (slash)'
-            warnings.warn(message, UserWarning, stacklevel=2)
+    # Validate notfound_template
+    if not isinstance(app.config.notfound_template, str):
+        warnings.warn(
+            f"notfound_template should be a string, got {type(app.config.notfound_template).__name__}",
+            UserWarning,
+            stacklevel=2
+        )
+    
+    # Validate notfound_context
+    if not isinstance(app.config.notfound_context, dict):
+        warnings.warn(
+            f"notfound_context should be a dictionary, got {type(app.config.notfound_context).__name__}",
+            UserWarning,
+            stacklevel=2
+        )
+    
+    # Validate notfound_pagename
+    if not isinstance(app.config.notfound_pagename, str):
+        warnings.warn(
+            f"notfound_pagename should be a string, got {type(app.config.notfound_pagename).__name__}",
+            UserWarning,
+            stacklevel=2
+        )
+    
+    # Validate notfound_urls_prefix
+    if app.config.notfound_urls_prefix is not None:
+        if not isinstance(app.config.notfound_urls_prefix, str):
+            warnings.warn(
+                f"notfound_urls_prefix should be a string or None, got {type(app.config.notfound_urls_prefix).__name__}",
+                UserWarning,
+                stacklevel=2
+            )
+        elif not app.config.notfound_urls_prefix.startswith('/'):
+            warnings.warn(
+                "notfound_urls_prefix should start with '/' to be a valid absolute URL prefix",
+                UserWarning,
+                stacklevel=2
+            )
 
 
 def setup(app):
