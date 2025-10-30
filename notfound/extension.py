@@ -120,35 +120,62 @@ def finalize_media(app, pagename, templatename, context, doctree):
 
     # https://github.com/sphinx-doc/sphinx/blob/v7.2.3/sphinx/builders/html/__init__.py#L1048
     def toctree(*args, **kwargs):
-        collapse = kwargs.pop('collapse', False)
-        includehidden = kwargs.pop('includehidden', False)
-
-        if sphinx.version_info >= (7, 2):
-            from sphinx.environment.adapters.toctree import global_toctree_for_doc
-            toc = global_toctree_for_doc(
-                app.env,
-                app.config.notfound_pagename,
-                app.builder,
-                collapse=collapse,
-                includehidden=includehidden,
-                **kwargs,
-            )
-        else:
-            from sphinx.environment.adapters.toctree import TocTree
-            toc = TocTree(app.env).get_toctree_for(
-                app.config.notfound_pagename,
-                app.builder,
-                collapse=collapse,
-                includehidden=includehidden,
-                **kwargs,
-            )
-
-        # If no TOC is found, just return ``None`` instead of failing here
-        if not toc:
-            return None
-
-        replace_uris(app, toc, docutils.nodes.reference, 'refuri')
-        return app.builder.render_partial(toc)['fragment']
+        """TODO: Implement this function"""
+        # Get the original toctree function from the app's HTML builder
+        original_toctree = app.builder.env.get_toctree_for(
+            app.config.notfound_pagename, 
+            app.builder, 
+            *args, 
+            **kwargs
+        )
+    
+        if original_toctree is None:
+            return ''
+    
+        # Convert the toctree to HTML string
+        from sphinx.writers.html5 import HTML5Translator
+        from docutils.core import publish_parts
+    
+        # Create a document containing just the toctree
+        from docutils.utils import new_document
+        from docutils.frontend import OptionParser
+        from docutils.parsers.rst import Parser
+    
+        settings = OptionParser(components=(Parser,)).get_default_values()
+        document = new_document('<toctree>', settings=settings)
+        document.append(original_toctree)
+    
+        # Render to HTML
+        html_parts = publish_parts(
+            source='',
+            source_class=docutils.io.DocTreeInput,
+            source_path=None,
+            destination_class=docutils.io.StringOutput,
+            reader_name='doctree',
+            parser_name='null',
+            writer_name='html5',
+            settings_overrides={'doctree': document},
+        )
+    
+        toctree_html = html_parts['body']
+    
+        # Replace relative URLs with absolute URLs using our custom pathto
+        import re
+    
+        # Replace href attributes with absolute URLs
+        def replace_href(match):
+            url = match.group(1)
+            if url.startswith('#') or '://' in url:
+                # Keep anchors and external URLs as-is
+                return match.group(0)
+        
+            # Convert relative URL to absolute using our pathto function
+            absolute_url = pathto(url.replace('.html', ''))
+            return f'href="{absolute_url}"'
+    
+        toctree_html = re.sub(r'href="([^"]*)"', replace_href, toctree_html)
+    
+        return toctree_html
 
     # Apply our custom manipulation to 404.html page only
     if pagename == app.config.notfound_pagename:
