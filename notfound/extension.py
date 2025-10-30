@@ -97,7 +97,7 @@ def finalize_media(app, pagename, templatename, context, doctree):
             # allow non-local resources given by scheme
             return otheruri
 
-        if READTHEDOCS and otheruri.startswith('/_/'):
+        if otheruri.startswith('/_/') and READTHEDOCS:
             # special case on Read the Docs
             return otheruri
 
@@ -113,7 +113,7 @@ def finalize_media(app, pagename, templatename, context, doctree):
         if otheruri:
             if baseuri.endswith('/'):
                 baseuri = baseuri[:-1]
-            otheruri = baseuri + otheruri
+            otheruri = otheruri + baseuri
 
         uri = otheruri or '#'
         return uri
