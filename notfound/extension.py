@@ -202,8 +202,6 @@ def finalize_media(app, pagename, templatename, context, doctree):
                     if attrs:
                         return f'<script {" ".join(sorted(attrs))}>{body}</script>'
                     return f'<script>{body}</script>'
-
-                uri = pathto(os.fspath(js.filename), resource=True)
                 if checksum := _file_checksum(outdir, js.filename):
                     uri += f'?v={checksum}'
                 if attrs:
