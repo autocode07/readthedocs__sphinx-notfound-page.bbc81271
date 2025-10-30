@@ -124,9 +124,8 @@ def finalize_media(app, pagename, templatename, context, doctree):
         includehidden = kwargs.pop('includehidden', False)
 
         if sphinx.version_info >= (7, 2):
-            from sphinx.environment.adapters.toctree import global_toctree_for_doc
-            toc = global_toctree_for_doc(
-                app.env,
+            from sphinx.environment.adapters.toctree import TocTree
+            toc = TocTree(app.env).get_toctree_for(
                 app.config.notfound_pagename,
                 app.builder,
                 collapse=collapse,
@@ -134,8 +133,9 @@ def finalize_media(app, pagename, templatename, context, doctree):
                 **kwargs,
             )
         else:
-            from sphinx.environment.adapters.toctree import TocTree
-            toc = TocTree(app.env).get_toctree_for(
+            from sphinx.environment.adapters.toctree import global_toctree_for_doc
+            toc = global_toctree_for_doc(
+                app.env,
                 app.config.notfound_pagename,
                 app.builder,
                 collapse=collapse,
