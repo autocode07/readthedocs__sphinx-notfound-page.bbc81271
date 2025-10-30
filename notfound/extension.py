@@ -267,13 +267,6 @@ def validate_configs(app, *args, **kwargs):
     Shows a warning if one of the configs is not valid.
     """
     default, rebuild, types = app.config.values.get('notfound_urls_prefix')
-    if app.config.notfound_urls_prefix != default:
-        if app.config.notfound_urls_prefix and not all([
-                app.config.notfound_urls_prefix.startswith('/'),
-                app.config.notfound_urls_prefix.endswith('/'),
-        ]):
-            message = 'notfound_urls_prefix should start and end with "/" (slash)'
-            warnings.warn(message, UserWarning, stacklevel=2)
 
 
 def setup(app):
