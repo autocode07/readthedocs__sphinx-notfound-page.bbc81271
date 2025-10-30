@@ -246,7 +246,9 @@ class OrphanMetadataCollector(EnvironmentCollector):
     """
 
     def clear_doc(self, app, env, docname):
-        return None
+        """TODO: Implement this function"""
+        if docname == app.config.notfound_pagename and docname in env.metadata:
+            del env.metadata[docname]
 
     def process_doc(self, app, doctree):
         metadata = app.env.metadata[app.config.notfound_pagename]
