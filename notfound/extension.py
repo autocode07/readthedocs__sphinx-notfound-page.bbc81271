@@ -230,10 +230,6 @@ def doctree_resolved(app, doctree, docname):
     :type docname: str
     """
 
-    if docname == app.config.notfound_pagename:
-        # Replace image ``uri`` to its absolute version
-        replace_uris(app, doctree, docutils.nodes.image, 'uri')
-
 
 class OrphanMetadataCollector(EnvironmentCollector):
     """
