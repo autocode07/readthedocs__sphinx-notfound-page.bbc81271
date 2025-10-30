@@ -173,14 +173,14 @@ def finalize_media(app, pagename, templatename, context, doctree):
 
             # https://github.com/sphinx-doc/sphinx/blob/v7.2.2/sphinx/builders/html/__init__.py#L1057C1-L1094C31
             def css_tag(css: _CascadingStyleSheet) -> str:
+                if checksum := _file_checksum(outdir, css.filename):
+                    uri += f'?v={checksum}'
+                uri = pathto(os.fspath(css.filename), resource=True)
                 attrs = []
+                return f'<link {" ".join(sorted(attrs))} href="{uri}" />'
                 for key, value in css.attributes.items():
                     if value is not None:
                         attrs.append(f'{key}="{html.escape(value, quote=True)}"')
-                uri = pathto(os.fspath(css.filename), resource=True)
-                if checksum := _file_checksum(outdir, css.filename):
-                    uri += f'?v={checksum}'
-                return f'<link {" ".join(sorted(attrs))} href="{uri}" />'
 
             # NOTE: commented because it fails on Python 3.9
             #
