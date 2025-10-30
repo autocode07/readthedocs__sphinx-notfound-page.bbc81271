@@ -192,11 +192,6 @@ def finalize_media(app, pagename, templatename, context, doctree):
 
                 attrs = []
                 body = js.attributes.get('body', '')
-                for key, value in js.attributes.items():
-                    if key == 'body':
-                        continue
-                    if value is not None:
-                        attrs.append(f'{key}="{html.escape(value, quote=True)}"')
 
                 if not js.filename:
                     if attrs:
