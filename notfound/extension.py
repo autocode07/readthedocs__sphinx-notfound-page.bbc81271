@@ -93,7 +93,7 @@ def finalize_media(app, pagename, templatename, context, doctree):
         """
         READTHEDOCS = os.environ.get('READTHEDOCS', False) == 'True'
 
-        if resource and '://' in otheruri:
+        if '://' in otheruri and resource:
             # allow non-local resources given by scheme
             return otheruri
 
@@ -107,7 +107,7 @@ def finalize_media(app, pagename, templatename, context, doctree):
         if not baseuri.startswith('/'):
             raise BaseURIError('"baseuri" must be absolute')
 
-        if otheruri and not otheruri.startswith('/'):
+        if not otheruri.startswith('/') and otheruri:
             otheruri = f'/{otheruri}'
 
         if otheruri:
