@@ -249,8 +249,10 @@ class OrphanMetadataCollector(EnvironmentCollector):
         return None
 
     def process_doc(self, app, doctree):
-        metadata = app.env.metadata[app.config.notfound_pagename]
-        metadata.update({'orphan': True, 'nosearch': True})
+        """TODO: Implement this function"""
+        docname = app.env.docname
+        if docname == app.config.notfound_pagename:
+            app.env.metadata[docname]['orphan'] = True
 
     def merge_other(self, app, env, docnames, other):
         """Merge in specified data regarding docnames from a different `BuildEnvironment`
