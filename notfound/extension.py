@@ -31,16 +31,18 @@ def html_collect_pages(app):
     :param app: Sphinx Application
     :type app: sphinx.application.Sphinx
     """
-    if app.builder.embedded or app.config.notfound_pagename in app.env.titles:
-        # Building embedded (e.g. htmlhelp or ePub) or there is already a ``404.rst``
-        # file rendered. Skip generating our default one.
+    pagename = app.config.notfound_pagename
+    
+    # Check if the user already defined a page with this pagename
+    if pagename in app.env.all_docs:
+        # User already has a page with this name, don't generate our own
         return []
-
-    return [(
-        app.config.notfound_pagename,
-        app.config.notfound_context,
-        app.config.notfound_template,
-    )]
+    
+    # Generate the 404 page using the configured template and context
+    context = app.config.notfound_context.copy()
+    template = app.config.notfound_template
+    
+    return [(pagename, context, template)]
 
 
 # https://www.sphinx-doc.org/en/stable/extdev/appapi.html#event-html-page-context
