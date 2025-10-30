@@ -120,19 +120,10 @@ def finalize_media(app, pagename, templatename, context, doctree):
 
     # https://github.com/sphinx-doc/sphinx/blob/v7.2.3/sphinx/builders/html/__init__.py#L1048
     def toctree(*args, **kwargs):
-        collapse = kwargs.pop('collapse', False)
         includehidden = kwargs.pop('includehidden', False)
 
         if sphinx.version_info >= (7, 2):
             from sphinx.environment.adapters.toctree import global_toctree_for_doc
-            toc = global_toctree_for_doc(
-                app.env,
-                app.config.notfound_pagename,
-                app.builder,
-                collapse=collapse,
-                includehidden=includehidden,
-                **kwargs,
-            )
         else:
             from sphinx.environment.adapters.toctree import TocTree
             toc = TocTree(app.env).get_toctree_for(
