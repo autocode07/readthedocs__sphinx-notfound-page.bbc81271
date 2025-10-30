@@ -75,143 +75,79 @@ def finalize_media(app, pagename, templatename, context, doctree):
     :param doctree: doctree of the page being rendered
     :type doctree: docutils.nodes.document
     """
+    if pagename != app.config.notfound_pagename:
+        # Only process the 404 page
+        return
 
-    default_baseuri = app.config.notfound_urls_prefix or '/'
+    urls_prefix = app.config.notfound_urls_prefix
+    if not urls_prefix:
+        # No URL prefix configured
+        return
 
-    # https://github.com/sphinx-doc/sphinx/blob/v7.2.3/sphinx/builders/html/__init__.py#L1024-L1036
-    def pathto(otheruri: str, resource: bool = False, baseuri: str = default_baseuri):
-        """
-        Hack pathto to display absolute URL's.
+    def make_absolute_url(url):
+        """Convert relative URL to absolute URL."""
+        if not url:
+            return url
+        
+        # Don't modify URLs that are already absolute or special Read the Docs URLs
+        if url.startswith(('http://', 'https://', '/', '#')) or url.startswith('/_/'):
+            return url
+        
+        # Remove leading '../' patterns and make absolute
+        while url.startswith('../'):
+            url = url[3:]
+        
+        # Ensure URL starts with '/' and combine with prefix
+        if not url.startswith('/'):
+            url = '/' + url
+        
+        # Remove trailing slash from prefix if URL starts with slash
+        prefix = urls_prefix.rstrip('/')
+        return prefix + url
 
-        Instead of calling ``relative_url`` function, we call
-        ``app.builder.get_target_uri`` to get the absolute URL.
+    # Process pathto function to return absolute URLs
+    original_pathto = context.get('pathto')
+    if original_pathto:
+        def pathto_absolute(otheruri, resource=False):
+            url = original_pathto(otheruri, resource)
+            return make_absolute_url(url)
+        context['pathto'] = pathto_absolute
 
-        .. note::
+    # Process common URL fields in context
+    url_fields = [
+        'logo_url', 'favicon_url', 'css_files', 'script_files',
+        'metatags', 'page_source_suffix'
+    ]
+    
+    for field in url_fields:
+        if field in context:
+            value = context[field]
+            if isinstance(value, str):
+                context[field] = make_absolute_url(value)
+            elif isinstance(value, list):
+                context[field] = [make_absolute_url(item) if isinstance(item, str) else item for item in value]
 
-            If ``otheruri`` is a external ``resource`` it does not modify it.
-            If ``otheruri`` is a static file on Read the Docs it does not modify it.
-        """
-        READTHEDOCS = os.environ.get('READTHEDOCS', False) == 'True'
-
-        if resource and '://' in otheruri:
-            # allow non-local resources given by scheme
-            return otheruri
-
-        if READTHEDOCS and otheruri.startswith('/_/'):
-            # special case on Read the Docs
-            return otheruri
-
-        if not resource:
-            otheruri = app.builder.get_target_uri(otheruri)
-
-        if not baseuri.startswith('/'):
-            raise BaseURIError('"baseuri" must be absolute')
-
-        if otheruri and not otheruri.startswith('/'):
-            otheruri = f'/{otheruri}'
-
-        if otheruri:
-            if baseuri.endswith('/'):
-                baseuri = baseuri[:-1]
-            otheruri = baseuri + otheruri
-
-        uri = otheruri or '#'
-        return uri
-
-    # https://github.com/sphinx-doc/sphinx/blob/v7.2.3/sphinx/builders/html/__init__.py#L1048
-    def toctree(*args, **kwargs):
-        collapse = kwargs.pop('collapse', False)
-        includehidden = kwargs.pop('includehidden', False)
-
-        if sphinx.version_info >= (7, 2):
-            from sphinx.environment.adapters.toctree import global_toctree_for_doc
-            toc = global_toctree_for_doc(
-                app.env,
-                app.config.notfound_pagename,
-                app.builder,
-                collapse=collapse,
-                includehidden=includehidden,
-                **kwargs,
-            )
-        else:
-            from sphinx.environment.adapters.toctree import TocTree
-            toc = TocTree(app.env).get_toctree_for(
-                app.config.notfound_pagename,
-                app.builder,
-                collapse=collapse,
-                includehidden=includehidden,
-                **kwargs,
-            )
-
-        # If no TOC is found, just return ``None`` instead of failing here
-        if not toc:
-            return None
-
-        replace_uris(app, toc, docutils.nodes.reference, 'refuri')
-        return app.builder.render_partial(toc)['fragment']
-
-    # Apply our custom manipulation to 404.html page only
-    if pagename == app.config.notfound_pagename:
-        # Override the ``pathto`` helper function from the context to use a custom one
-        # https://www.sphinx-doc.org/en/master/templating.html#pathto
-        context['pathto'] = pathto
-
-        # Override the ``toctree`` helper function from context to use a custom
-        # one and generate valid links on not found page.
-        # https://www.sphinx-doc.org/en/master/templating.html#toctree
-        # NOTE: not used on ``singlehtml`` builder for RTD Sphinx theme
-        context['toctree'] = toctree
-
-
-        # Sphinx 7.2 uses `css_tag` and `js_tag` functions in the HTML template from the context.
-        # We have to overwrite them here to use our own `pathto` function.
-        # The code is borrowed exactly from Sphinx 7.2.2, there is no changes.
-        if sphinx.version_info >= (7, 2):
-            from sphinx.builders.html._assets import _CascadingStyleSheet, _file_checksum, _JavaScript
-
-            outdir = app.outdir
-
-            # https://github.com/sphinx-doc/sphinx/blob/v7.2.2/sphinx/builders/html/__init__.py#L1057C1-L1094C31
-            def css_tag(css: _CascadingStyleSheet) -> str:
-                attrs = []
-                for key, value in css.attributes.items():
-                    if value is not None:
-                        attrs.append(f'{key}="{html.escape(value, quote=True)}"')
-                uri = pathto(os.fspath(css.filename), resource=True)
-                if checksum := _file_checksum(outdir, css.filename):
-                    uri += f'?v={checksum}'
-                return f'<link {" ".join(sorted(attrs))} href="{uri}" />'
-
-            # NOTE: commented because it fails on Python 3.9
-            #
-            # def js_tag(js: _JavaScript | str) -> str:
-            def js_tag(js: _JavaScript) -> str:
-                if not isinstance(js, _JavaScript):
-                    # str value (old styled)
-                    return f'<script src="{pathto(js, resource=True)}"></script>'
-
-                attrs = []
-                body = js.attributes.get('body', '')
-                for key, value in js.attributes.items():
-                    if key == 'body':
-                        continue
-                    if value is not None:
-                        attrs.append(f'{key}="{html.escape(value, quote=True)}"')
-
-                if not js.filename:
-                    if attrs:
-                        return f'<script {" ".join(sorted(attrs))}>{body}</script>'
-                    return f'<script>{body}</script>'
-
-                uri = pathto(os.fspath(js.filename), resource=True)
-                if checksum := _file_checksum(outdir, js.filename):
-                    uri += f'?v={checksum}'
-                if attrs:
-                    return f'<script {" ".join(sorted(attrs))} src="{uri}"></script>'
-                return f'<script src="{uri}"></script>'
-
-            context['css_tag'] = css_tag
-            context['js_tag'] = js_tag
+    # Process navigation elements
+    if 'toctree' in context:
+        def process_toctree_urls(func):
+            def wrapper(*args, **kwargs):
+                result = func(*args, **kwargs)
+                if isinstance(result, str):
+                    # Process HTML content to make URLs absolute
+                    import re
+                    # Simple regex to find href attributes
+                    def replace_href(match):
+                        url = match.group(1)
+                        absolute_url = make_absolute_url(url)
+                        return f'href="{html.escape(absolute_url)}"'
+                    
+                    result = re.sub(r'href="([^"]*)"', replace_href, result)
+                return result
+            return wrapper
+        
+        toctree = context['toctree']
+        if hasattr(toctree, '__call__'):
+            context['toctree'] = process_toctree_urls(toctree)
 
 
 # https://www.sphinx-doc.org/en/stable/extdev/appapi.html#event-doctree-resolved
